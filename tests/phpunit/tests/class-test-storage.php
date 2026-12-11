@@ -9,12 +9,16 @@ namespace LifecycleProfiler\Tests;
 
 use WP_UnitTestCase;
 
+use function LifecycleProfiler\add_saved_report;
+use function LifecycleProfiler\get_report_index;
 use function LifecycleProfiler\get_total_time;
+use function LifecycleProfiler\update_report_label;
 
 /**
  * Tests for includes/storage.php.
  *
  * @covers ::LifecycleProfiler\get_total_time
+ * @covers ::LifecycleProfiler\delete_old_reports
  */
 class Test_Storage extends WP_UnitTestCase {
 
@@ -55,5 +59,32 @@ class Test_Storage extends WP_UnitTestCase {
 	public function test_total_without_shutdown_phase() {
 		$this->assertSame( 50.0, get_total_time( array( 'phases' => array() ), 50.0 ) );
 		$this->assertSame( 50.0, get_total_time( array(), 50.0 ) );
+	}
+
+	/**
+	 * Reports with a label are never deleted to stay within the limit, and do not count.
+	 */
+	public function test_labelled_reports_are_kept() {
+		add_filter(
+			'lifecycle_profiler_max_reports',
+			static function () {
+				return 3;
+			}
+		);
+
+		$time     = microtime( true );
+		$baseline = add_saved_report( array( 'meta' => array( 'url' => '/baseline/' ) ), $time );
+		update_report_label( $baseline, 'Baseline' );
+
+		$ids = array();
+		for ( $i = 1; $i <= 5; $i++ ) {
+			$ids[] = add_saved_report( array( 'meta' => array( 'url' => '/page-' . $i . '/' ) ), $time + $i );
+		}
+
+		$index = get_report_index();
+
+		$this->assertArrayHasKey( $baseline, $index, 'The labelled report stays.' );
+		$this->assertCount( 4, $index, 'Three reports without a label, plus the labelled one.' );
+		$this->assertSame( array_reverse( array_slice( $ids, 2 ) ), array_values( array_diff( array_keys( $index ), array( $baseline ) ) ), 'The newest three reports without a label stay.' );
 	}
 }

@@ -24,7 +24,7 @@ While the plugin is active, every request by an administrator is profiled. Visit
 
 = Saved reports =
 
-Each profiled page load saves a report. Tools > Profiler lists the newest 20 reports. You can give each report a label, delete it or download it as JSON.
+Each profiled page load saves a report. The plugin keeps the newest 20 reports without a label. A report with a label is never deleted automatically, so label the reports you want to keep, such as a baseline. You can also delete a report or download it as JSON.
 
 Click "Compare reports" to see two reports side by side. Each row shows the change in milliseconds, with the largest change first.
 
@@ -105,7 +105,7 @@ WordPress treats a REST request that uses cookies but no nonce as logged out. Se
 
 = Which requests save a report? =
 
-Every page load by an administrator, except AJAX, cron and REST requests, and the plugin's own screen and actions. The plugin keeps the newest 20 reports. Change the number with the `lifecycle_profiler_max_reports` filter.
+Every page load by an administrator, except AJAX, cron and REST requests, and the plugin's own screen and actions. The plugin keeps the newest 20 reports without a label, and every report with a label. Change the number with the `lifecycle_profiler_max_reports` filter.
 
 = What does uninstall remove? =
 
@@ -124,6 +124,7 @@ All plugin options on every site, including every report, and the mu-plugin file
 = 1.0.0 =
 
 * First release on wordpress.org.
+* Keep reports with a label when the report limit is reached, and say so when a linked report is no longer saved.
 * Profile every request by an administrator while the plugin is active, without an on and off switch. The admin bar item now opens the report of the current page and shows its request time.
 * Delete all plugin data on uninstall, on every site of a network.
 * Show source types in the site language.
