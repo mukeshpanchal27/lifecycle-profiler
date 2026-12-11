@@ -58,6 +58,18 @@ final class Template_Part_Timer {
 
 		// Before the report is saved at PHP_INT_MAX.
 		add_action( 'shutdown', array( $this, 'record_parts' ), PHP_INT_MAX - 10, 0 );
+		add_action( 'lifecycle_profiler_stop', array( $this, 'unregister' ) );
+	}
+
+	/**
+	 * Removes the hooks.
+	 */
+	public function unregister(): void {
+		remove_action( 'wp_before_load_template', array( $this, 'start_file' ), PHP_INT_MAX );
+		remove_action( 'wp_after_load_template', array( $this, 'stop_file' ), PHP_INT_MIN );
+		remove_filter( 'pre_render_block', array( $this, 'start_block' ), PHP_INT_MAX );
+		remove_filter( 'render_block', array( $this, 'stop_block' ), PHP_INT_MAX );
+		remove_action( 'shutdown', array( $this, 'record_parts' ), PHP_INT_MAX - 10 );
 	}
 
 	/**

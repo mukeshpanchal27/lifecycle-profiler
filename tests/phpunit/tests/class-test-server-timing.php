@@ -78,4 +78,19 @@ class Test_Server_Timing extends WP_UnitTestCase {
 			setlocale( LC_NUMERIC, $locale );
 		}
 	}
+
+	/**
+	 * When profiling stops, the empty page buffer closes and the header is not sent.
+	 */
+	public function test_stop_closes_empty_buffer() {
+		$level = ob_get_level();
+
+		\LifecycleProfiler\start_server_timing();
+		$this->assertSame( $level + 1, ob_get_level() );
+
+		do_action( 'lifecycle_profiler_stop' );
+
+		$this->assertSame( $level, ob_get_level() );
+		$this->assertFalse( has_action( 'shutdown', 'LifecycleProfiler\\send_server_timing_header' ) );
+	}
 }

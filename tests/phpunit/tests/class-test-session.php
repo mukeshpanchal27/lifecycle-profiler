@@ -14,10 +14,13 @@ use function LifecycleProfiler\get_session_user_id;
 use function LifecycleProfiler\is_session_active;
 use function LifecycleProfiler\is_session_confirmed;
 use function LifecycleProfiler\needs_session_cookie;
+use function LifecycleProfiler\get_session_cookie_name;
+use function LifecycleProfiler\end_invalid_session;
+use function LifecycleProfiler\maybe_start_session;
+use function LifecycleProfiler\render_blocked_session_notice;
 use function LifecycleProfiler\add_admin_bar_item;
 use function LifecycleProfiler\get_admin_page_url;
 use function LifecycleProfiler\parse_session_token;
-use const LifecycleProfiler\SESSION_COOKIE;
 use const LifecycleProfiler\SESSION_SECRET_OPTION;
 
 /**
@@ -29,6 +32,10 @@ use const LifecycleProfiler\SESSION_SECRET_OPTION;
  * @covers ::LifecycleProfiler\is_session_active
  * @covers ::LifecycleProfiler\is_session_confirmed
  * @covers ::LifecycleProfiler\needs_session_cookie
+ * @covers ::LifecycleProfiler\get_session_cookie_name
+ * @covers ::LifecycleProfiler\end_invalid_session
+ * @covers ::LifecycleProfiler\maybe_start_session
+ * @covers ::LifecycleProfiler\render_blocked_session_notice
  * @covers ::LifecycleProfiler\add_admin_bar_item
  */
 class Test_Session extends WP_UnitTestCase {
@@ -65,7 +72,8 @@ class Test_Session extends WP_UnitTestCase {
 	 * Removes the session cookie after each test.
 	 */
 	public function tear_down() {
-		unset( $_COOKIE[ SESSION_COOKIE ] );
+		unset( $_COOKIE[ get_session_cookie_name() ] );
+		$GLOBALS['lifecycle_profiler_blocked_by_output'] = null;
 
 		parent::tear_down();
 	}
@@ -76,7 +84,7 @@ class Test_Session extends WP_UnitTestCase {
 	 * @param string $token Cookie value.
 	 */
 	private function set_cookie( string $token ): void {
-		$_COOKIE[ SESSION_COOKIE ] = $token;
+		$_COOKIE[ get_session_cookie_name() ] = $token;
 	}
 
 	/**
@@ -182,7 +190,7 @@ class Test_Session extends WP_UnitTestCase {
 	 * A cookie that is not a string has no session.
 	 */
 	public function test_array_cookie_is_no_session() {
-		$_COOKIE[ SESSION_COOKIE ] = array( 'x' );
+		$_COOKIE[ get_session_cookie_name() ] = array( 'x' );
 
 		$this->assertNull( get_session_user_id() );
 	}
@@ -334,5 +342,60 @@ class Test_Session extends WP_UnitTestCase {
 		wp_set_current_user( self::$subscriber_id );
 
 		$this->assertNull( $this->admin_bar()->get_node( 'lifecycle-profiler' ) );
+	}
+
+	/**
+	 * A cookie of a user who may not be profiled is removed at init.
+	 */
+	public function test_invalid_cookie_is_removed() {
+		wp_set_current_user( self::$subscriber_id );
+		$this->set_cookie( create_session_token( self::$admin_id, time() + 60 ) );
+
+		end_invalid_session();
+
+		$this->assertArrayNotHasKey( get_session_cookie_name(), $_COOKIE );
+	}
+
+	/**
+	 * A cookie that the current administrator may use stays.
+	 */
+	public function test_valid_cookie_stays() {
+		wp_set_current_user( self::$admin_id );
+		$this->set_cookie( create_session_token( self::$admin_id, time() + 60 ) );
+
+		end_invalid_session();
+
+		$this->assertArrayHasKey( get_session_cookie_name(), $_COOKIE );
+	}
+
+	/**
+	 * On multisite, each site has its own cookie name.
+	 */
+	public function test_cookie_name() {
+		$expected = is_multisite() ? 'lifecycle_profiler_session_' . get_current_blog_id() : 'lifecycle_profiler_session';
+
+		$this->assertSame( $expected, get_session_cookie_name() );
+	}
+
+	/**
+	 * When output started before init, the administrator gets a notice that says where.
+	 */
+	public function test_notice_when_output_blocks_the_cookie() {
+		if ( ! headers_sent() ) {
+			$this->markTestSkipped( 'Needs output before the test, as PHPUnit prints it on the command line.' );
+		}
+
+		wp_set_current_user( self::$admin_id );
+
+		maybe_start_session();
+
+		$this->assertIsArray( $GLOBALS['lifecycle_profiler_blocked_by_output'] );
+		$this->assertArrayNotHasKey( get_session_cookie_name(), $_COOKIE, 'No cookie can be sent.' );
+
+		ob_start();
+		render_blocked_session_notice();
+		$notice = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'cannot start profiling', $notice );
 	}
 }
