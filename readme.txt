@@ -2,7 +2,7 @@
 Contributors:      mukesh27
 Tags:              performance, profiler, server-timing, debug, hooks
 Requires at least: 6.8
-Tested up to:      7.1
+Tested up to:      7.2
 Requires PHP:      7.4
 Stable tag:        1.0.0
 License:           GPL-3.0-or-later
