@@ -76,6 +76,9 @@ function render_admin_page(): void {
 	// Only reads which report to show.
 	$id = isset( $_GET['report'] ) ? sanitize_key( wp_unslash( $_GET['report'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
+	// A link to a report that is gone, for example one the profiler deleted to stay within the limit.
+	$missing = '' !== $id && ! isset( $index[ $id ] );
+
 	if ( ! isset( $index[ $id ] ) ) {
 		$id = (string) get_latest_report_id();
 	}
@@ -84,6 +87,20 @@ function render_admin_page(): void {
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'Lifecycle Profiler', 'lifecycle-profiler' ); ?></h1>
+
+		<?php
+		if ( $missing ) {
+			wp_admin_notice(
+				null === $report
+					? esc_html__( 'That report is not saved. It may have been deleted, or the request was one that the profiler does not save.', 'lifecycle-profiler' )
+					: esc_html__( 'That report is not saved. It may have been deleted, or the request was one that the profiler does not save. The newest report is shown instead.', 'lifecycle-profiler' ),
+				array(
+					'type'               => 'warning',
+					'additional_classes' => array( 'inline' ),
+				)
+			);
+		}
+		?>
 
 		<?php if ( null === $report ) : ?>
 			<?php
@@ -123,7 +140,7 @@ function render_report_list( array $index, string $current_id ): void {
 		<?php
 		printf(
 			/* translators: %s: Number of reports. */
-			esc_html( _n( 'The profiler keeps the newest %s report and deletes older ones.', 'The profiler keeps the newest %s reports and deletes older ones.', get_max_reports(), 'lifecycle-profiler' ) ),
+			esc_html( _n( 'The profiler keeps the newest %s report without a label and deletes older ones. Give a report a label to keep it.', 'The profiler keeps the newest %s reports without a label and deletes older ones. Give a report a label to keep it.', get_max_reports(), 'lifecycle-profiler' ) ),
 			esc_html( number_format_i18n( get_max_reports() ) )
 		);
 		?>

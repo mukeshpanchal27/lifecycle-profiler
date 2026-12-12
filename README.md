@@ -23,7 +23,7 @@ These requests are not profiled, so they cost nothing and do not fill the report
 
 On HTTPS sites and on localhost, the admin bar item also shows the request time, such as "Profiler: 53.7 ms". Browsers share the `Server-Timing` header with scripts only on those sites.
 
-Each profiled page load saves a report. Tools > Profiler lists the newest 20 reports. You can give each report a label, delete it or download it as JSON. Click **Compare reports** to see two reports side by side, with the change for each row, largest change first.
+Each profiled page load saves a report. The plugin keeps the newest 20 reports without a label. A report with a label is never deleted automatically, so label the reports you want to keep, such as a baseline. You can also delete a report or download it as JSON. Click **Compare reports** to see two reports side by side, with the change for each row, largest change first.
 
 Only users with the `manage_options` capability are profiled. Visitors and other logged-in users are never profiled, and they never get the `Server-Timing` header.
 

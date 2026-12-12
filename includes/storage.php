@@ -187,13 +187,20 @@ function get_max_reports(): int {
 }
 
 /**
- * Deletes the oldest reports when there are more than the limit.
+ * Deletes the oldest reports without a label when there are more than the limit.
  */
 function delete_old_reports(): void {
-	$ids = array_keys( get_report_index() );
+	$kept = 0;
 
-	foreach ( array_slice( $ids, get_max_reports() ) as $id ) {
-		delete_saved_report( (string) $id );
+	// The index is newest first. Reports with a label are never deleted here, and do not count.
+	foreach ( get_report_index() as $id => $entry ) {
+		if ( '' !== (string) ( $entry['label'] ?? '' ) ) {
+			continue;
+		}
+
+		if ( ++$kept > get_max_reports() ) {
+			delete_saved_report( (string) $id );
+		}
 	}
 }
 
