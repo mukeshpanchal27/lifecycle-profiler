@@ -87,6 +87,17 @@ final class Block_Timer {
 
 		// Before the report is saved at PHP_INT_MAX.
 		add_action( 'shutdown', array( $this, 'record_blocks' ), PHP_INT_MAX - 10, 0 );
+		add_action( 'lifecycle_profiler_stop', array( $this, 'unregister' ) );
+	}
+
+	/**
+	 * Removes the hooks.
+	 */
+	public function unregister(): void {
+		remove_filter( 'pre_render_block', array( $this, 'start' ), PHP_INT_MAX );
+		remove_filter( 'interactivity_process_directives', array( $this, 'enter_render' ), PHP_INT_MIN );
+		remove_filter( 'render_block', array( $this, 'stop' ), PHP_INT_MAX );
+		remove_action( 'shutdown', array( $this, 'record_blocks' ), PHP_INT_MAX - 10 );
 	}
 
 	/**

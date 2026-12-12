@@ -110,4 +110,14 @@ class Test_Block_Timer extends WP_UnitTestCase {
 			'The parent self time leaves out the child blocks.'
 		);
 	}
+
+	/**
+	 * When profiling stops, the timer removes its hooks.
+	 */
+	public function test_stop_removes_hooks() {
+		do_action( 'lifecycle_profiler_stop' );
+
+		$this->assertFalse( has_filter( 'pre_render_block', array( $this->timer, 'start' ) ) );
+		$this->assertFalse( has_filter( 'render_block', array( $this->timer, 'stop' ) ) );
+	}
 }

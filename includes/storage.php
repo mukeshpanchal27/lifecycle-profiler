@@ -119,13 +119,14 @@ function get_total_time( array $report, float $now ): float {
 /**
  * Checks whether the report of the current request should be saved.
  *
- * AJAX, cron and REST requests are not saved by default. Background requests
- * such as the heartbeat would otherwise fill the report list.
+ * Most requests that should not be saved are not profiled at all, see
+ * is_profilable_request(). This check stays for requests that only turn out
+ * to be one of those types later, such as REST requests through a custom URL.
  *
  * @return bool True if the report should be saved.
  */
 function should_save_report(): bool {
-	$save = ! wp_doing_ajax() && ! wp_doing_cron() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST );
+	$save = ! wp_doing_ajax() && ! wp_doing_cron() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) && ! ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST );
 
 	/**
 	 * Filters whether to save the report of the current request.

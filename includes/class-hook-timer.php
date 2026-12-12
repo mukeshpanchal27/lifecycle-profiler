@@ -61,6 +61,18 @@ final class Hook_Timer {
 
 		// Before the report is saved at PHP_INT_MAX.
 		add_action( 'shutdown', array( $this, 'record_callbacks' ), PHP_INT_MAX - 10, 0 );
+		add_action( 'lifecycle_profiler_stop', array( $this, 'unregister' ) );
+	}
+
+	/**
+	 * Removes the hooks, so callbacks of hooks that run later are not wrapped.
+	 *
+	 * Callbacks that are already wrapped stay wrapped. Their wrapper only adds
+	 * a little time to each call.
+	 */
+	public function unregister(): void {
+		remove_action( 'all', array( $this, 'wrap_callbacks' ), PHP_INT_MIN );
+		remove_action( 'shutdown', array( $this, 'record_callbacks' ), PHP_INT_MAX - 10 );
 	}
 
 	/**

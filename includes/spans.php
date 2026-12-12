@@ -31,7 +31,43 @@ function &span_starts(): array {
  * @return bool True during a session.
  */
 function is_profiling(): bool {
-	return defined( 'LIFECYCLE_PROFILER_PROFILING' ) && LIFECYCLE_PROFILER_PROFILING;
+	return defined( 'LIFECYCLE_PROFILER_PROFILING' ) && LIFECYCLE_PROFILER_PROFILING && ! is_profiling_stopped();
+}
+
+/**
+ * Returns whether profiling was stopped during the request.
+ *
+ * @param bool $stop True to mark profiling as stopped.
+ * @return bool True if profiling was stopped.
+ */
+function is_profiling_stopped( bool $stop = false ): bool {
+	static $stopped = false;
+
+	if ( $stop ) {
+		$stopped = true;
+	}
+
+	return $stopped;
+}
+
+/**
+ * Stops profiling for the rest of the request.
+ *
+ * The timers started before WordPress knew the user. When init shows that the
+ * user may not be profiled, the timers remove their hooks, so the rest of the
+ * request runs at almost full speed.
+ */
+function stop_profiling(): void {
+	if ( ! is_profiling() ) {
+		return;
+	}
+
+	is_profiling_stopped( true );
+
+	/**
+	 * Fires when profiling stops during a request. The timers remove their hooks.
+	 */
+	do_action( 'lifecycle_profiler_stop' );
 }
 
 /**

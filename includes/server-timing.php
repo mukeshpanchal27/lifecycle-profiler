@@ -22,9 +22,44 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function start_server_timing(): void {
 	ob_start();
+	get_server_timing_buffer_level( ob_get_level() );
 
 	// After Phase_Timer records phases at PHP_INT_MIN, before wp_ob_end_flush_all() at 1.
 	add_action( 'shutdown', __NAMESPACE__ . '\send_server_timing_header', PHP_INT_MIN + 1, 0 );
+	add_action( 'lifecycle_profiler_stop', __NAMESPACE__ . '\stop_server_timing' );
+}
+
+/**
+ * Returns the level of the output buffer that start_server_timing() opened.
+ *
+ * @param int $level Level to remember. 0 reads the remembered level.
+ * @return int Buffer level, or 0 if none was opened.
+ */
+function get_server_timing_buffer_level( int $level = 0 ): int {
+	static $remembered = 0;
+
+	if ( $level > 0 ) {
+		$remembered = $level;
+	}
+
+	return $remembered;
+}
+
+/**
+ * Stops holding the page when profiling stops.
+ *
+ * Closes the buffer only if it is still the innermost one and holds nothing,
+ * so no output is sent early and no other buffer is closed. Otherwise the
+ * buffer stays until WordPress flushes it at shutdown.
+ */
+function stop_server_timing(): void {
+	remove_action( 'shutdown', __NAMESPACE__ . '\send_server_timing_header', PHP_INT_MIN + 1 );
+
+	$level = get_server_timing_buffer_level();
+
+	if ( $level > 0 && ob_get_level() === $level && 0 === ob_get_length() ) {
+		ob_end_clean();
+	}
 }
 
 /**

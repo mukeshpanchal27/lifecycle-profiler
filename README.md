@@ -12,7 +12,14 @@ Version 1.0.0 is ready for wordpress.org, but it is not submitted yet. See the [
 2. Log in as an administrator, and load the page you want to profile.
 3. Click **Profiler** in the admin bar. It opens the report of that page.
 
-There is no switch. While the plugin is active, every request by an administrator is profiled. To stop profiling, deactivate the plugin.
+There is no switch. While the plugin is active, every front-end page that an administrator loads is profiled. To stop profiling, deactivate the plugin.
+
+These requests are not profiled, so they cost nothing and do not fill the report list:
+
+- wp-admin pages. To profile them too, add `define( 'LIFECYCLE_PROFILER_PROFILE_ADMIN', true );` to `wp-config.php`. A filter cannot do this, because the profiler decides before plugins load.
+- AJAX, cron, REST and XML-RPC requests.
+- Static files that WordPress serves as a 404 page, such as a missing image or `favicon.ico`.
+- Downloads from Tools > Export, which would otherwise be held in memory.
 
 On HTTPS sites and on localhost, the admin bar item also shows the request time, such as "Profiler: 53.7 ms". Browsers share the `Server-Timing` header with scripts only on those sites.
 
@@ -55,7 +62,7 @@ Outside a profiled request, both functions do nothing, and `lifecycle_profiler_s
 
 On activation, the plugin writes `0-lifecycle-profiler-loader.php` to `mu-plugins/`. The loader runs before regular plugins, so the profiler can time plugin load. If the file is missing or out of date, an administrator's next admin page load writes it again. On deactivation, the plugin removes the file. On multisite, the file stays while the plugin is still active on another site or for the whole network.
 
-The profiler must decide whether to profile a request before regular plugins load, when WordPress cannot check the login yet. So when an administrator logs in, the plugin sets its own signed cookie, `lifecycle_profiler_session`. The cookie lasts as long as the login, and logging out removes it. An administrator who was logged in before the plugin was active gets the cookie on their next request, and profiling starts with the request after that.
+The profiler must decide whether to profile a request before regular plugins load, when WordPress cannot check the login yet. So when an administrator logs in, the plugin sets its own signed cookie, `lifecycle_profiler_session`. On multisite, the cookie name ends with the site ID. The cookie lasts as long as the login, and logging out removes it. If the user can no longer be profiled, for example after losing the capability, the next request removes the cookie and stops the timers. An administrator who was logged in before the plugin was active gets the cookie on their next request, and profiling starts with the request after that.
 
 During a profiled request, the profiler wraps every hook callback in a timer. At shutdown it saves the report in its own option, `lifecycle_profiler_report_{id}`, with autoload off. The `lifecycle_profiler_reports` option lists the saved reports. The `lifecycle_profiler_max_reports` filter changes how many reports to keep.
 
@@ -71,7 +78,6 @@ Deleting the plugin removes every option that starts with `lifecycle_profiler_`,
 - Each profiled response is buffered in memory until shutdown, so the header can be sent. The browser gets the first byte only when the whole request is done, so time to first byte equals the full request time. Do not read time to first byte in the network panel while profiling.
 - The same page gets a different time on every request. In an early review, single runs of an unchanged page ranged from 46 to 122 ms. Profile each side of a change several times, and compare typical runs, not one request against one request.
 - mu-plugins whose file names sort before `0-lifecycle-profiler-loader.php`, such as `00-…`, load before the profiler, so their load time is not measured.
-- AJAX, cron and REST requests do not save a report.
 - Two profiled requests that end at the same moment can both update the report list. One of the two reports may then be missing from the list.
 - A request that ends before `init` sends no header and saves no report, because the profiler cannot confirm the user yet.
 - On multisite, every site administrator can profile their own site. The report then shows the network plugins' callbacks, file paths and times.
