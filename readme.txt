@@ -14,7 +14,7 @@ Times the whole WordPress request, from bootstrap and plugin load to every hook 
 
 Lifecycle Profiler shows where a WordPress request spends its time. It measures bootstrap, the load time of each plugin, every hook callback, the template, template parts and blocks. It saves each run as a report, so you can compare a page before and after a change. It also sends the results in the `Server-Timing` header.
 
-While the plugin is active, every request by an administrator is profiled. Visitors and other users are never profiled. To stop profiling, deactivate the plugin.
+While the plugin is active, every front-end page that an administrator loads is profiled. Visitors and other users are never profiled. To stop profiling, deactivate the plugin.
 
 = How to use it =
 
@@ -65,7 +65,7 @@ The file loads the profiler before regular plugins, so it can time how long each
 
 = Does the plugin slow down my site? =
 
-For visitors, it adds about 1 ms or less to a page. Requests by administrators are profiled, and each one takes about 18 ms longer, or about 36%, because the profiler times every hook callback. Deactivate the plugin when you are done profiling.
+For visitors, it adds about 1 ms or less to a page. Front-end pages that administrators load are profiled, and each one takes about 18 ms longer, or about 36%, because the profiler times every hook callback. Deactivate the plugin when you are done profiling.
 
 = How is it different from Query Monitor? =
 
@@ -103,9 +103,15 @@ The profiler decides whether to profile a request before other plugins load, whe
 
 WordPress treats a REST request that uses cookies but no nonce as logged out. Send the `X-WP-Nonce` header with the request.
 
+= Is wp-admin profiled? =
+
+Not by default. Working in wp-admin then stays at full speed, and it does not push front-end reports out of the report list. To profile wp-admin pages too, add this line to `wp-config.php`:
+
+    define( 'LIFECYCLE_PROFILER_PROFILE_ADMIN', true );
+
 = Which requests save a report? =
 
-Every page load by an administrator, except AJAX, cron and REST requests, and the plugin's own screen and actions. The plugin keeps the newest 20 reports. Change the number with the `lifecycle_profiler_max_reports` filter.
+Every front-end page load by an administrator, except AJAX, cron, REST and XML-RPC requests, static files such as a missing image, and the plugin's own screen and actions. The plugin keeps the newest 20 reports. Change the number with the `lifecycle_profiler_max_reports` filter.
 
 = What does uninstall remove? =
 
@@ -124,7 +130,7 @@ All plugin options on every site, including every report, and the mu-plugin file
 = 1.0.0 =
 
 * First release on wordpress.org.
-* Profile every request by an administrator while the plugin is active, without an on and off switch. The admin bar item now opens the report of the current page and shows its request time.
+* Profile every front-end page that an administrator loads while the plugin is active, without an on and off switch. AJAX, cron, REST, XML-RPC, static files and wp-admin are not profiled. Define `LIFECYCLE_PROFILER_PROFILE_ADMIN` to profile wp-admin. The admin bar item now opens the report of the current page and shows its request time.
 * Delete all plugin data on uninstall, on every site of a network.
 * Show source types in the site language.
 * Explain time to first byte while profiling, run-to-run noise and early mu-plugins, and note on the compare screen that single runs vary.
