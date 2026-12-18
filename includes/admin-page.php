@@ -161,6 +161,10 @@ function render_report_list( array $index, string $current_id ): void {
 		</thead>
 		<tbody>
 			<?php foreach ( $index as $id => $entry ) : ?>
+				<?php
+				// PHP turns an all-digit key such as "470089958836" into an integer.
+				$id = (string) $id;
+				?>
 				<tr>
 					<td>
 						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">

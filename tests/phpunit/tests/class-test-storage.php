@@ -12,6 +12,7 @@ use WP_UnitTestCase;
 use function LifecycleProfiler\add_saved_report;
 use function LifecycleProfiler\get_report_index;
 use function LifecycleProfiler\get_total_time;
+use function LifecycleProfiler\render_report_list;
 use function LifecycleProfiler\update_report_label;
 
 /**
@@ -19,6 +20,7 @@ use function LifecycleProfiler\update_report_label;
  *
  * @covers ::LifecycleProfiler\get_total_time
  * @covers ::LifecycleProfiler\delete_old_reports
+ * @covers ::LifecycleProfiler\render_report_list
  */
 class Test_Storage extends WP_UnitTestCase {
 
@@ -85,6 +87,27 @@ class Test_Storage extends WP_UnitTestCase {
 
 		$this->assertArrayHasKey( $baseline, $index, 'The labelled report stays.' );
 		$this->assertCount( 4, $index, 'Three reports without a label, plus the labelled one.' );
-		$this->assertSame( array_reverse( array_slice( $ids, 2 ) ), array_values( array_diff( array_keys( $index ), array( $baseline ) ) ), 'The newest three reports without a label stay.' );
+		$this->assertSame( array_reverse( array_slice( $ids, 2 ) ), array_values( array_diff( array_map( 'strval', array_keys( $index ) ), array( $baseline ) ) ), 'The newest three reports without a label stay.' );
+	}
+
+	/**
+	 * A report ID with only digits becomes an integer array key, and the list still marks it.
+	 */
+	public function test_report_list_marks_report_with_digit_id() {
+		$id    = '470089958836';
+		$index = array(
+			$id => array(
+				'url'  => '/',
+				'time' => time(),
+			),
+		);
+
+		$this->assertIsInt( array_key_first( $index ), 'PHP stores the ID as an integer key.' );
+
+		ob_start();
+		render_report_list( $index, $id );
+		$html = ob_get_clean();
+
+		$this->assertStringContainsString( '<strong>Showing</strong>', $html );
 	}
 }
