@@ -11,8 +11,8 @@
 		"assets:wordpress-org": "node bin/make-wordpress-org-assets.js"
 	},
 	"devDependencies": {
-		"@playwright/test": "1.65.1",
-		"@wordpress/env": "12.2.0"
+		"@playwright/test": "1.65.2",
+		"@wordpress/env": "12.3.0"
 	},
 	"overrides": {
 		"qs": "^6.16.1",
